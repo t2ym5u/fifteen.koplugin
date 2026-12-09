@@ -165,6 +165,24 @@ function FifteenBoardWidget:paintTo(bb, x, y)
         drawLine(bb, x,            y + i*cell, self.w, thin, C_GRID)
     end
 
+    -- Hint: the piece to slide next, framed in black with a white line
+    -- inside so the frame reads on a dark part of a picture too.
+    local hint = board.hint
+    if hint then
+        local hx = x + (hint.c - 1) * cell
+        local hy = y + (hint.r - 1) * cell
+        local t  = math.max(4, math.floor(cell * 0.08))
+        local w2 = math.max(2, math.floor(t / 2))
+        bb:paintRect(hx, hy, cell, t, C_BORDER)
+        bb:paintRect(hx, hy + cell - t, cell, t, C_BORDER)
+        bb:paintRect(hx, hy, t, cell, C_BORDER)
+        bb:paintRect(hx + cell - t, hy, t, cell, C_BORDER)
+        bb:paintRect(hx + t, hy + t, cell - 2 * t, w2, C_BG)
+        bb:paintRect(hx + t, hy + cell - t - w2, cell - 2 * t, w2, C_BG)
+        bb:paintRect(hx + t, hy + t, w2, cell - 2 * t, C_BG)
+        bb:paintRect(hx + cell - t - w2, hy + t, w2, cell - 2 * t, C_BG)
+    end
+
     -- Border
     local thick = math.max(2, math.floor(cell * 0.06))
     drawLine(bb, x,              y,              self.w, thick, C_BORDER)

@@ -39,6 +39,8 @@ Only pieces directly next to the empty space can move.
 Goal: put every piece back in its original spot, with the empty space in the bottom-right corner.
 
 The puzzle is always solvable. A new picture is picked at random for each new game.
+
+Hint marks the next piece to slide on the way to the solution (not always the shortest way: the pieces go back in order, row by row, then column by column). A puzzle solved after a hint does not count in the records or for the best.
 ]])
 
 local GAME_RULES_FR = [[
@@ -51,6 +53,8 @@ Appuyez sur un morceau adjacent à l'espace vide pour le faire glisser. Seuls le
 But : remettre chaque morceau à sa place d'origine, avec l'espace vide en bas à droite.
 
 Le puzzle est toujours soluble. Une nouvelle image est choisie au hasard à chaque nouvelle partie.
+
+Astuce marque le prochain morceau à faire glisser vers la solution (pas toujours par le plus court chemin : les morceaux reprennent leur place dans l'ordre, ligne par ligne puis colonne par colonne). Un puzzle résolu après une astuce ne compte ni dans les records ni pour le meilleur score.
 ]]
 
 local FifteenScreen = ScreenBase:extend{}
@@ -80,15 +84,17 @@ function FifteenScreen:buildLayout()
         }
     end)
 
-    -- Tapping a piece is the only move: no action bar while
-    -- playing. Once the round is over, a "New game" bar appears under the status.
+    -- Tapping a piece is the move; the bar holds Hint while playing and
+    -- "New game" once the round is over.
     self.status_text:setMaxWidth(self:getControlsWidth())
-    local bar = self:buildActionBar({})
-    local controls = VerticalGroup:new{ align = "center", self.status_text }
-    if bar.round_over then
-        table.insert(controls, VerticalSpan:new{ width = Size.span.vertical_large })
-        table.insert(controls, bar)
-    end
+    local controls = VerticalGroup:new{
+        align = "center",
+        self.status_text,
+        VerticalSpan:new{ width = Size.span.vertical_large },
+        self:buildActionBar({
+            { text = _("Hint"), callback = function() self:onHint() end },
+        }),
+    }
 
     -- The widget draws its own thick outer border, so the frame only pads.
     local frame_pad = Size.padding.large
@@ -128,7 +134,8 @@ function FifteenScreen:onCellTap(r, c)
         self:updateStatus()
         self.plugin:saveState(self.board:serialize())
         self:refreshActionBar()
-        if self.board.won then
+        -- A puzzle solved after a hint sets no best.
+        if self.board.won and self.board:getHintsUsed() == 0 then
             local best_key = "best_moves_" .. self.board.n
             local best = self.plugin:getSetting(best_key)
             local moves = self.board.moves
@@ -139,17 +146,33 @@ function FifteenScreen:onCellTap(r, c)
     end
 end
 
+-- Records (game-common's puzzle_stats.lua): puzzles solved and the best
+-- time per size (the board's timer).
+function FifteenScreen:solveRecord()
+    if not self.board.won then return nil end
+    return { size = T("%1\xC3\x97%2", self.board.n, self.board.n) }
+end
+
 function FifteenScreen:isRoundOver()
     return self.board.won and true or false
 end
 
--- The bar only exists once the round is over, so showing or hiding it
--- reflows the layout instead of swapping the bar in place.
-function FifteenScreen:refreshActionBar()
-    if self.action_bar and self:isRoundOver() ~= self.action_bar.round_over then
-        self:buildLayout()
-        UIManager:setDirty(self, function() return "ui", self.dimen end)
+-- Hint: the piece to slide next on the way to the solution (solver.lua:
+-- groups of pieces put back in a fixed order, each by a shortest way), marked
+-- on the board and not played. Following hints always ends solved. A puzzle
+-- solved after a hint is not counted in the records and sets no best.
+function FifteenScreen:onHint()
+    local b = self.board
+    if b.won then return end
+    local r = b:showHint(lrequire("solver"))
+    if not r then
+        self:updateStatus(_("No hint is available here."))
+        return
     end
+    self:markAssisted()
+    self.plugin:saveState(b:serialize())
+    self.board_widget:refresh()
+    self:updateStatus(_("Slide the marked piece."))
 end
 
 function FifteenScreen:onNewGame()
@@ -184,6 +207,8 @@ function FifteenScreen:updateStatus(msg)
     local status
     if msg then
         status = msg
+    elseif self.board.won and self.board:getHintsUsed() > 0 then
+        status = T(_("Solved in %1 moves, with hints: not counted."), self.board.moves)
     elseif self.board.won then
         local best_key = "best_moves_" .. self.board.n
         local best = self.plugin:getSetting(best_key)

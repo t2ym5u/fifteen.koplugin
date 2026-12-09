@@ -6,6 +6,23 @@ Reconstructed from this repository's git history: each release lists the
 feature and fix commits it carried. Version bumps, screenshot additions
 and CI syncs are left out.
 
+## [1.3.0] - 2026-12-09
+
+### Added
+- Hint: marks the next piece to slide on the way to the solution, without
+  playing it. Following hints always ends solved (pieces go back in order,
+  row by row then column by column: not always the shortest way). A puzzle
+  solved after a hint does not count in the records or for the best.
+- Records (menu → Records): puzzles solved and the best time per size, the
+  streak of days with at least one, and the best streak. A puzzle finished
+  with a hint or with the solution shown does not count.
+
+### Changed
+- Picks up game-common 1.24.0: the shared Display setting (larger text,
+  thicker grid lines, landscape controls on the left), Records and Daily
+  Challenge solves, board zoom where cells are small.
+
+
 ## [1.2.13] - 2026-12-09
 
 ### Fixed

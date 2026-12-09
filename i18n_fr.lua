@@ -6,4 +6,6 @@ return {
     ["Size"]                                  = { fr = "Taille", es = "Tamaño", de = "Größe" },
     ["Fifteen Puzzle"]                        = { fr = "Taquin", es = "Puzle del Quince", de = "15er-Puzzle" },
     ["Sliding tile puzzle. Reassemble the scrambled picture."] = { fr = "Puzzle à tuiles coulissantes. Reconstituez l'image mélangée.", es = "Puzle de fichas deslizantes. Recompón la imagen desordenada.", de = "Schiebepuzzle. Setze das durcheinandergebrachte Bild wieder zusammen." },
+    ["Slide the marked piece."] = { fr = "Faites glisser le morceau marqué.", es = "Desliza la pieza marcada.", de = "Schiebe das markierte Teil." },
+    ["Solved in %1 moves, with hints: not counted."] = { fr = "Résolu en %1 coups, avec astuces : non compté.", es = "Resuelto en %1 movimientos, con pistas: no cuenta.", de = "Gelöst in %1 Zügen, mit Tipps: zählt nicht." },
 }

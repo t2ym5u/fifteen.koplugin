@@ -86,6 +86,8 @@ function FifteenBoard:_scramble()
     end
     self.moves = 0
     self.won   = false
+    self.hint  = nil
+    self.hints_used = nil
     self.timer:reset()
 end
 
@@ -99,6 +101,7 @@ function FifteenBoard:slide(r, c)
         return false
     end
     if not self.timer:isRunning() then self.timer:start() end
+    self.hint = nil
     self.grid[br][bc] = self.grid[r][c]
     self.grid[r][c]   = 0
     self.blank_r, self.blank_c = r, c
@@ -125,6 +128,22 @@ function FifteenBoard:_checkWin()
         end
     end
     return true
+end
+
+-- Hint: the piece to slide next on the way to the solution (solver.lua,
+-- loaded on the first hint), marked until the next move. Returns its r, c,
+-- or nil when there is nothing to hint.
+function FifteenBoard:showHint(Solver)
+    if self.won then return nil end
+    local r, c = Solver.nextMove(self.grid, self.n)
+    if not r then return nil end
+    self.hint = { r = r, c = c }
+    self.hints_used = (self.hints_used or 0) + 1
+    return r, c
+end
+
+function FifteenBoard:getHintsUsed()
+    return self.hints_used or 0
 end
 
 function FifteenBoard:newGame(n)
@@ -155,6 +174,7 @@ function FifteenBoard:serialize()
         won     = self.won,
         timer   = self.timer:serialize(),
         image   = self.image,
+        hints_used = self.hints_used,
     }
 end
 
@@ -178,6 +198,8 @@ function FifteenBoard:load(data)
     self.timer   = Timer:new()
     if data.timer then self.timer:load(data.timer) end
     self.image   = data.image or IMAGE_NAMES[math.random(#IMAGE_NAMES)]
+    self.hints_used = tonumber(data.hints_used)
+    self.hint    = nil
     return true
 end
 
