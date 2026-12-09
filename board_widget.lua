@@ -23,7 +23,17 @@ local C_TEXT    = Blitbuffer.COLOR_BLACK
 -- ---------------------------------------------------------------------------
 
 local _img_dir   = (debug.getinfo(1, "S").source:sub(2):match("(.*[/\\])") or "./") .. "images/"
-local _img_cache = {}  -- key "name:w:h" → blitbuffer or false (load failed)
+-- One entry only: a full-board image is a few hundred KB, and a new size or
+-- picture (rotation, grid size, new game) makes the previous one useless.
+-- The replaced blitbuffer is freed at once; the screen frees the last one
+-- when it closes (FifteenBoardWidget.releaseImage).
+local _img_key = nil   -- "name:w:h" of the entry
+local _img_bb  = nil   -- its blitbuffer, or false (load failed)
+
+local function releaseImage()
+    if _img_bb then _img_bb:free() end
+    _img_key, _img_bb = nil, nil
+end
 
 -- Loads and scales the named image to exactly (w, h) pixels so each of its
 -- n×n pieces lines up perfectly with a board cell — no per-tile scaling
@@ -31,12 +41,11 @@ local _img_cache = {}  -- key "name:w:h" → blitbuffer or false (load failed)
 local function getBoardImage(name, w, h)
     if not name then return nil end
     local key = name .. ":" .. w .. ":" .. h
-    local cached = _img_cache[key]
-    if cached ~= nil then return cached or nil end
+    if key == _img_key then return _img_bb or nil end
+    releaseImage()
     local ok, RenderImage = pcall(require, "ui/renderimage")
-    if not ok then _img_cache[key] = false; return nil end
-    local img = RenderImage:renderImageFile(_img_dir .. name .. ".png", false, w, h)
-    _img_cache[key] = img or false
+    local img = ok and RenderImage:renderImageFile(_img_dir .. name .. ".png", false, w, h) or nil
+    _img_key, _img_bb = key, img or false
     return img
 end
 
@@ -89,6 +98,11 @@ function FifteenBoardWidget:init()
         CellTap = { GestureRange:new{ ges = "tap", range = function() return self.paint_rect end } },
     }
 end
+
+-- Frees the cached board image (the screen calls it on close). A widget
+-- that still holds it must not paint any more.
+FifteenBoardWidget.releaseImage  = releaseImage
+FifteenBoardWidget.getBoardImage = getBoardImage  -- for the specs
 
 function FifteenBoardWidget:onCellTap(_, ges)
     if not self.paint_rect then return end

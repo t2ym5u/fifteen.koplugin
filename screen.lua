@@ -204,4 +204,12 @@ function FifteenScreen:_gridLabel()
     return T(_("Size: %1"), string.format("%d\xC3\x97%d", n, n))
 end
 
+-- The board image (a full-board blitbuffer) is only needed while the game is
+-- open: free it when the screen closes.
+function FifteenScreen:onCloseWidget()
+    if self.board_widget then self.board_widget.image_bb = nil end
+    FifteenBoardWidget.releaseImage()
+    if ScreenBase.onCloseWidget then return ScreenBase.onCloseWidget(self) end
+end
+
 return FifteenScreen
